@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>脈あり度診断</title>
+<meta name="claude:search" content="片思いの相手の脈あり度を診断する10問のクイズアプリ。二人きりの誘いへの反応、ボディタッチ、アイコンタクト、連絡頻度などの質問に答えると、重み付けアルゴリズムで0〜100%の脈あり度が算出される。パステルカラー、丸いフォントのポップなデザイン。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFF6FB; --pink:#FFC8DD; --mint:#C8F4E6; --lav:#DCD2FF; --yellow:#FFF0B8;
+  --ink:#4A3B52; --sub:#8C7A94; --card:#FFFFFF; --line:#F3DCEA; --accent:#FF86B0;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#211A25; --card:#2C2230; --ink:#F4EAF4; --sub:#C7B6CB; --line:#3D2E3F; }
+  html{color-scheme:dark;}
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0; min-height:100%;
+  background:
+    radial-gradient(circle at 15% 10%, var(--pink), transparent 40%),
+    radial-gradient(circle at 85% 20%, var(--lav), transparent 40%),
+    radial-gradient(circle at 50% 90%, var(--mint), transparent 45%),
+    var(--bg);
+  color:var(--ink);
+  font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;
+  padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px);
+}
+.wrap{max-width:440px;margin:0 auto;padding:36px 0 60px;text-align:center;}
+h1{font-size:24px;margin:0 0 6px;font-weight:800;}
+.sub{font-size:13px;color:var(--sub);margin:0 0 24px;}
+.progress{height:8px;background:var(--line);border-radius:999px;margin-bottom:24px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),#FFB3D1);border-radius:999px;transition:width .3s;}
+.qcard{background:var(--card);border-radius:22px;padding:26px 22px;box-shadow:0 6px 0 var(--line);text-align:left;}
+.qnum{font-size:12px;font-weight:800;color:var(--accent);margin-bottom:8px;}
+.qtext{font-size:17px;font-weight:800;margin-bottom:18px;line-height:1.6;}
+.opt{
+  display:block; width:100%; text-align:left; border:2px solid var(--line); background:var(--bg);
+  border-radius:14px; padding:14px 16px; margin-bottom:10px; font-family:inherit; font-size:14px;
+  font-weight:700; color:var(--ink); cursor:pointer;
+}
+.opt:hover{border-color:var(--accent);}
+#start, #result{display:none;}
+.startcard{background:var(--card);border-radius:24px;padding:30px 24px;box-shadow:0 6px 0 var(--line);}
+.bigbtn{
+  display:inline-block; border:none; cursor:pointer; margin-top:18px;
+  background:linear-gradient(135deg,var(--accent),#FFB3D1); color:#fff;
+  font-family:inherit; font-weight:800; font-size:16px; padding:16px 40px;
+  border-radius:999px; box-shadow:0 6px 0 #D1507C;
+}
+.gauge{
+  width:200px;height:200px;border-radius:50%;margin:10px auto 18px;
+  display:flex;align-items:center;justify-content:center;position:relative;
+}
+.gauge-inner{
+  width:166px;height:166px;border-radius:50%;background:var(--card);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.gauge-pct{font-size:38px;font-weight:800;}
+.gauge-lbl{font-size:11px;color:var(--sub);margin-top:2px;}
+.tier{
+  display:inline-block;font-size:15px;font-weight:800;color:#fff;
+  padding:8px 22px;border-radius:999px;margin-bottom:14px;
+}
+.comment{font-size:14px;line-height:1.9;background:var(--card);border-radius:18px;padding:20px;box-shadow:0 4px 0 var(--line);margin-bottom:14px;text-align:left;}
+.caveat{font-size:11px;color:var(--sub);line-height:1.8;margin-bottom:22px;}
+.again{
+  border:2px solid var(--accent); background:transparent; color:var(--accent);
+  font-family:inherit; font-weight:800; font-size:14px; padding:10px 26px;
+  border-radius:999px; cursor:pointer;
+}
+footer{margin-top:40px;font-size:11px;color:var(--sub);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>💘 脈あり度診断</h1>
+  <p class="sub">気になるあの人のことを思い浮かべながら、10個の質問に答えてね</p>
+
+  <div id="start">
+    <div class="startcard">
+      <p style="margin:0 0 6px;font-size:14px;">全10問・所要時間約1分</p>
+      <p style="margin:0;font-size:12px;color:var(--sub);">相手のふだんの様子を思い出しながら、直感で答えてOK</p>
+      <button class="bigbtn" id="startBtn">診断をはじめる 💌</button>
+    </div>
+  </div>
+
+  <div id="quiz">
+    <div class="progress"><div class="progress-fill" id="progFill" style="width:0%;"></div></div>
+    <div class="qcard">
+      <div class="qnum" id="qnum">Q1 / 10</div>
+      <div class="qtext" id="qtext"></div>
+      <div id="opts"></div>
+    </div>
+  </div>
+
+  <div id="result">
+    <div class="gauge" id="gaugeOuter">
+      <div class="gauge-inner">
+        <div class="gauge-pct" id="pctText">0%</div>
+        <div class="gauge-lbl">脈あり度</div>
+      </div>
+    </div>
+    <div class="tier" id="tierLabel"></div>
+    <div class="comment" id="tierComment"></div>
+    <p class="caveat">※この診断はよくある「脈ありサイン」の傾向をもとにした目安です。非言語行動の読み方には個人差があり、好意ではなく礼儀として同じ行動をとる人もいます。実際の気持ちは、本人との対話の中で確かめてみてくださいね。</p>
+    <button class="again" id="retryBtn">もう一度診断する</button>
+  </div>
+
+  <footer>Myakuari Shindan — 全10問のサイン分析診断</footer>
+</div>
+
+<script>
+const QUESTIONS = [
+  {text:"二人きりになるお誘い(ご飯・遊びなど)に応じてくれる?", weight:2.0,
+   opts:[{l:"いつも応じてくれる",p:3},{l:"条件が合えば応じる",p:1.5},{l:"断られがち",p:0}]},
+  {text:"会話中、ボディタッチ(肩が触れる、軽く叩くなど)はある?", weight:1.8,
+   opts:[{l:"よくある",p:3},{l:"たまにある",p:1.5},{l:"ほぼない",p:0}]},
+  {text:"目が合う頻度と、合った時の反応は?", weight:1.5,
+   opts:[{l:"よく目が合い、すぐそらされる",p:3},{l:"目は合うが気にせず自然に話し続ける",p:1.5},{l:"ほとんど目が合わない",p:0}]},
+  {text:"あなたの細かい変化(髪型・持ち物など)に気づいてくれる?", weight:1.5,
+   opts:[{l:"よく気づいてくれる",p:3},{l:"たまに気づく",p:1.5},{l:"気づかれたことがない",p:0}]},
+  {text:"LINEなどの連絡は、相手からも送ってくれる?", weight:1.3,
+   opts:[{l:"よく自分から送ってくれる",p:3},{l:"こちらが送った時だけ返す",p:1},{l:"ほぼ連絡が来ない",p:0}]},
+  {text:"あなたの予定や好きなものを覚えていてくれる?", weight:1.2,
+   opts:[{l:"よく覚えている",p:3},{l:"時々覚えている",p:1.5},{l:"あまり覚えていない",p:0}]},
+  {text:"他の人と接するときと、あなたへの態度に差を感じる?", weight:1.2,
+   opts:[{l:"明らかに違う",p:3},{l:"少し違う気がする",p:1.5},{l:"特に変わらない",p:0}]},
+  {text:"軽くからかったり、いじったりしてくる?", weight:0.8,
+   opts:[{l:"よくある",p:2},{l:"たまにある",p:1},{l:"ない",p:0}]},
+  {text:"会話中、体や顔がこちら向きになっていることが多い?", weight:0.8,
+   opts:[{l:"多い",p:2},{l:"半々くらい",p:1},{l:"少ない",p:0}]},
+  {text:"共通の友人から「脈ありっぽいよ」と言われたことがある?", weight:0.6,
+   opts:[{l:"言われたことがある",p:2},{l:"わからない",p:1},{l:"ない",p:0}]}
+];
+
+let current = 0;
+let total = 0;
+const MAX = QUESTIONS.reduce((s,q)=> s + q.weight * Math.max(...q.opts.map(o=>o.p)), 0);
+
+function showQuestion(){
+  const q = QUESTIONS[current];
+  document.getElementById('qnum').textContent = 'Q' + (current+1) + ' / ' + QUESTIONS.length;
+  document.getElementById('qtext').textContent = q.text;
+  document.getElementById('progFill').style.width = (current / QUESTIONS.length * 100) + '%';
+  const optsDiv = document.getElementById('opts');
+  optsDiv.innerHTML = '';
+  q.opts.forEach(o=>{
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = o.l;
+    btn.addEventListener('click', ()=>{
+      total += o.p * q.weight;
+      current++;
+      if(current < QUESTIONS.length){ showQuestion(); }
+      else { showResult(); }
+    });
+    optsDiv.appendChild(btn);
+  });
+}
+
+function tierFor(pct){
+  if(pct >= 90) return {label:"かなり脈あり", color:"#FF5C8A",
+    comment:"ひとかたまりと言っていいほど強いサインが多く重なっています。相手もあなたのことを意識している可能性が高そうです。さりげなく二人の時間を増やしてみるのも良いタイミングかもしれません。"};
+  if(pct >= 70) return {label:"脈ありの可能性あり", color:"#FF8C66",
+    comment:"好意的な兆候が多く見られます。ただし、友人として大切にされている可能性も残っています。もう少し踏み込んだ会話をしてみると、温度感がはっきりしてきそうです。"};
+  if(pct >= 45) return {label:"五分五分", color:"#8E7CFF",
+    comment:"好意的なサインと、そうとも言い切れないサインが入り混じっています。焦らず、もう少し様子を見ながら自然に距離を縮めてみましょう。"};
+  if(pct >= 25) return {label:"脈ありは薄めかも", color:"#5FD9C4",
+    comment:"友好的な関係ではありますが、恋愛的な兆候は今のところ少なめです。期待しすぎず、まずは自然体で関係を続けてみるのがおすすめです。"};
+  return {label:"今は脈なしの可能性が高め", color:"#8C7A94",
+    comment:"現時点では強いサインがあまり見られません。今のアプローチを見直すか、少し距離を置いて相手の反応を見てみるのも一案です。状況は変わることもあるので、気負いすぎないでくださいね。"};
+}
+
+function showResult(){
+  document.getElementById('quiz').style.display = 'none';
+  const pct = Math.round(Math.max(0, Math.min(100, total / MAX * 100)));
+  const t = tierFor(pct);
+  document.getElementById('pctText').textContent = pct + '%';
+  document.getElementById('tierLabel').textContent = t.label;
+  document.getElementById('tierLabel').style.background = t.color;
+  document.getElementById('tierComment').textContent = t.comment;
+  document.getElementById('gaugeOuter').style.background =
+    'conic-gradient(' + t.color + ' ' + (pct*3.6) + 'deg, var(--line) 0deg)';
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('result').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  document.getElementById('start').style.display='none';
+  document.getElementById('quiz').style.display='block';
+  showQuestion();
+});
+document.getElementById('retryBtn').addEventListener('click', ()=>{
+  current = 0; total = 0;
+  document.getElementById('result').style.display='none';
+  document.getElementById('start').style.display='block';
+});
+
+document.getElementById('start').style.display='block';
+document.getElementById('quiz').style.display='none';
+</script>
+</body>
+</html>
